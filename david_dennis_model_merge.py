@@ -298,9 +298,9 @@ def get_wgg_terms(pgg_i):
     resimulate=True
     prediction_calculator.simulate_projection(resimulate=resimulate, projection_type='gg', n_cores=args.n_cores)
 
-    w_gg = prediction_calculator.load_projection(redshift=0., projection_type='gg')
+    _, w_gg = prediction_calculator.load_projection(redshift=0., projection_type='gg')
 
-    return w_gg
+    return np.asarray(w_gg)
 
 
 def get_wgp_terms(pgp_i):
@@ -316,16 +316,17 @@ def get_wgp_terms(pgp_i):
         use_nonlinear_power_spectrum = pgp_i,
         logger=logger,
         workdir=workdir,
-        sim_outputdir=sim_outputdir)
+        sim_outputdir=sim_outputdir,
+        overwrite_settings=True)
 
     # Simulate the model for later use. Takes roughly 2 min per redshift, but only needs to be done once.
     # EXCEPT IF YOU CHANGE CLASS INPUT PARAMETERS AND THE CODE DOES NOT CHECK FOR THIS. If you do, then put resimulate=True
     resimulate=True
     prediction_calculator.simulate_projection(resimulate=resimulate, projection_type='gp', n_cores=args.n_cores)
 
-    w_gp = prediction_calculator.load_projection(redshift=0., projection_type='gp')
+    _, w_gp = prediction_calculator.load_projection(redshift=0., projection_type='gp')
 
-    return w_gp
+    return np.asarray(w_gp)
 
 rp, pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7 = get_Pgg_terms()
 
@@ -440,7 +441,7 @@ def run():
 
     output_path = '/disks/shear16/herle/models/'
    
-    filename = output_path + f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitpk.h5"
+    filename = output_path + f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitpk_dennis_highac.h5"
     
     sampler = Sampler(
         prior_obj,
@@ -457,7 +458,7 @@ def run():
     weights = np.exp(log_w)
     logz = sampler.log_z
     output_file = (output_path +
-                   f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitpk.npz")
+                   f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitpk_dennis_highac.npz")
 
     np.savez(output_file,
              samples=points,
