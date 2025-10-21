@@ -17,6 +17,7 @@ from time import time
 import warnings
 import sys
 from tqdm import tqdm
+from scipy.interpolate import interp1d
 
 class fitIntrinsicAlignmentAmplitude:
     def __init__(
@@ -25,14 +26,16 @@ class fitIntrinsicAlignmentAmplitude:
         redshift: list,
         interpolation_settings: dict,
         simulation_settings: dict,
+        use_nonlinear_power_spectrum: dict,
+        k_user: dict,
         integration_options: dict = {'kmin':1e-5, 'kmax':500, 'rel_eps':1e-4, 'n_spline':200},
         multipoles_options: dict = {'mu_r_spline_number':50, 'perpendicular_scale_cut_over_h': 0.1},
         C1rhocrit: float = 0.0134,
-        use_nonlinear_power_spectrum: bool = True,
         logger: logging.Logger = logging.getLogger(__name__),
         workdir: str = '.',
         sim_outputdir: str = 'w_gp_simulation',
-        overwrite_settings: bool = False,
+        overwrite_settings: bool = False
+       
     ):
         """class to simulate the w_g+ signal and do a subsequent fitting.
 
@@ -71,6 +74,7 @@ class fitIntrinsicAlignmentAmplitude:
 
         self.workdir = workdir
         self.outputdir = os.path.join(workdir, sim_outputdir)
+        self.k_user = k_user
 
         # Create folder to store results
         if not os.path.exists(self.outputdir):
@@ -88,10 +92,24 @@ class fitIntrinsicAlignmentAmplitude:
         # Going a bit beyond integration bounds to be safe
         self.k_int_spline = np.geomspace(1e-6, self.integration_options['kmax']*1.2, 5000)
         # self.k_int_spline = np.geomspace(self.integration_options['kmin'], self.integration_options['kmax'], 5000)
-        if self.use_nonlinear_power_spectrum:
+        if isinstance(self.use_nonlinear_power_spectrum, np.ndarray):
+            # User provided P(k) on some k array
+            k_user = self.k_user  # same length as use_nonlinear_power_spectrum
+            pk_user = self.use_nonlinear_power_spectrum
+
+            # Interpolate onto integration k grid
+            pk_interp = interp1d(k_user, pk_user, kind='cubic', bounds_error=False, fill_value="extrapolate")
+            self.pk_int = pk_interp(self.k_int_spline)
+            
+        
+        elif self.use_nonlinear_power_spectrum == 'non-linear':
             self.pk_int = ccl.nonlin_matter_power(cosmo_copy, self.k_int_spline, a=1/(1+redshift[0]))
-        else:
+            
+        elif self.use_nonlinear_power_spectrum == 'linear':
             self.pk_int = ccl.linear_matter_power(cosmo_copy, self.k_int_spline, a=1/(1+redshift[0]))
+
+        
+
         # ----------------------------------------
 
         # Save a logfile for the simulation containing the input settings
@@ -291,8 +309,9 @@ class fitIntrinsicAlignmentAmplitude:
         k_total_power = 0
 
         # Prefactor scaling
-        scaling = 1/(np.pi**2)
-
+        #scaling = 1/(np.pi**2)
+        #scaling = 0.5/np.pi
+        scaling = 1.0
         # Initialise integral
         total_integral = self.__integrator_total(
             oscillator_parallel, 
@@ -333,8 +352,8 @@ class fitIntrinsicAlignmentAmplitude:
         k_total_power = -2
 
         # Prefactor scaling
-        scaling = self.C1rhocrit*self.cosmo['Omega_m']/(np.pi**2)/ccl.growth_factor(self.cosmo, scale_factor)
-
+        #scaling = self.C1rhocrit*self.cosmo['Omega_m']/(np.pi**2)/ccl.growth_factor(self.cosmo, scale_factor)
+        scaling  = 1.0
         # Initialise integral
         total_integral = self.__integrator_total(
             oscillator_parallel, 
