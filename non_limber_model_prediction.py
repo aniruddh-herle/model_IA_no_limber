@@ -301,13 +301,13 @@ def get_wgp_terms(pgp_i):
 
 rp, pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7 = get_Pgg_terms()
 
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z1_nlimber.npy', pk_gg_z1)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z2_nlimber.npy', pk_gg_z2)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z3_nlimber.npy', pk_gg_z3)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z4_nlimber.npy', pk_gg_z4)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z5_nlimber.npy', pk_gg_z5)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z6_nlimber.npy', pk_gg_z6)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z7_nlimber.npy', pk_gg_z7)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z1_nlimber.npy', pk_gg_z1)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z2_nlimber.npy', pk_gg_z2)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z3_nlimber.npy', pk_gg_z3)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z4_nlimber.npy', pk_gg_z4)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z5_nlimber.npy', pk_gg_z5)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z6_nlimber.npy', pk_gg_z6)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z7_nlimber.npy', pk_gg_z7)
 
 
 # print('wgg_1')
@@ -334,15 +334,15 @@ rp, pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7 = get_P
 # wgg_6 = get_wgg_terms(pk_gg_z6)
 # np.save(sim_outputdir+'/wgg_6.npy', wgg_6)
 
-print('wgg_7')
-wgg_7 = get_wgg_terms(pk_gg_z7)
-np.save(sim_outputdir+'/wgg_7.npy', wgg_7)
+# print('wgg_7')
+# wgg_7 = get_wgg_terms(pk_gg_z7)
+# np.save(sim_outputdir+'/wgg_7.npy', wgg_7)
 
-# rp, pk_gp_z1, pk_gp_z2, pk_gp_z3 = get_Pgi_terms()
+rp, pk_gp_z1, pk_gp_z2, pk_gp_z3 = get_Pgi_terms()
 
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z1_nlimber.npy', pk_gp_z1)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z2_nlimber.npy', pk_gp_z2)
-# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z3_nlimber.npy', pk_gp_z3)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z1_nlimber.npy', pk_gp_z1)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z2_nlimber.npy', pk_gp_z2)
+np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z3_nlimber.npy', pk_gp_z3)
 
 
 # print('wgp_1')

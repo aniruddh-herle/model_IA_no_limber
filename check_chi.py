@@ -156,7 +156,7 @@ corr = pd.concat([wgg_measured.wgg_xip, wgp_measured.wgp_xip]).to_numpy()
 
 h = 0.681
 
-filename = '/disks/shear16/herle/models/nautilus_chain_TATT_2800_5_100_splitcalc_more_rp_points.npz'
+filename = '/disks/shear16/herle/models/nautilus_chain_TATT_2800_5_100_splitcalc_scaling_hac.npz'
 
 samples, weights, logl = read_nautilus_samples(filename)
 
@@ -164,15 +164,15 @@ b_1, b_2, a_1, a_2, a_d = compute_peak_IA_values(samples, weights)
 b_s = (-4/7)*(b_1 - 1)
 b_3nl = b_1 - 1
 
-wgg_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_1.npy')
-wgg_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_2.npy')
-wgg_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_3.npy')
-wgg_4 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_4.npy')
-wgg_5 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_5.npy')
-wgg_6 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_6.npy')
-wgg_7 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgg_7.npy')
+wgg_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_1.npy')
+wgg_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_2.npy')
+wgg_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_3.npy')
+wgg_4 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_4.npy')
+wgg_5 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_5.npy')
+wgg_6 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_6.npy')
+wgg_7 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_7.npy')
 
-scaling_wgg = 1.0/(2.0*np.pi)
+scaling_wgg = 1.0/(np.pi**2)
 
 wgg_1 *= scaling_wgg
 wgg_2 *= scaling_wgg
@@ -182,14 +182,14 @@ wgg_5 *= scaling_wgg
 wgg_6 *= scaling_wgg
 wgg_7 *= scaling_wgg
 
-wgp_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgp_1.npy')
-wgp_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgp_2.npy')
-wgp_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100/wgp_3.npy')
+wgp_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_1.npy')
+wgp_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_2.npy')
+wgp_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_3.npy')
 wgp_1 *= -1.0*scaling_wgg
 wgp_2 *= -1.0*scaling_wgg
 wgp_3 *= -1.0*scaling_wgg
 
-nonlimber_rp = np.loadtxt('/disks/shear16/herle/models/non_limber/pimax100/w_gg_z0.0.txt')[:, 0]/ h
+nonlimber_rp = np.loadtxt('/disks/shear16/herle/models/non_limber/pimax100_2/w_gg_z0.0.txt')[:, 0]/ h
 
 nonlimber_wgg = (b_1**2 * wgg_1) + (b_1*b_2*wgg_2) + (0.25*b_2**2*wgg_3)+ (b_1*b_s*wgg_4) + (0.5 * b_2*b_s*wgg_5) + (0.25*b_s**2 * wgg_6)+(b_1*b_3nl*wgg_7) 
 nonlimber_wgg /= h
