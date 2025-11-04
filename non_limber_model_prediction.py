@@ -10,22 +10,12 @@ import pyccl.ccllib as lib
 import pyccl.nl_pt as pt
 
 import pandas as pd
-from nautilus import Sampler, Prior  # <<< moved Prior import here
-from multiprocessing import Pool
 
-
-from astropy.constants import c
-from astropy import units as u
-import scipy
-from scipy.interpolate import splev, splrep
-import scipy.optimize as opt
-
-from scipy.optimize import minimize
 import argparse
 import h5py
 import re
-from scipy.stats import norm
 import os
+
 os.environ["OMP_NUM_THREADS"] = "1"
 
 
@@ -71,50 +61,12 @@ def interpolate_flamingo_to_fastpt_grid(P_flamingo, k_flamingo, k_target):
         P_interp[:, i] = np.exp(pk_interp(np.log(k_target)))
     return P_interp
 
-
-parser = argparse.ArgumentParser()
-parser.add_argument('-box_size', type=float, default=2800, help='Size of the box.')
-parser.add_argument('-min_rp_scale_Mpc_h', type=float, default=5, help='Minimum rp scale to fit.')
-parser.add_argument('-max_rp_scale_Mpc_h', type=float, default=100, help='Maximum rp scale to fit.')
-parser.add_argument('-n_cores', type=int, default=80, help='Number of CPU cores to use for multiprocessing.')
-parser.add_argument('-IA_model', type=str, default='TATT', help='Which IA model to use: NLA or TATT')
-args = parser.parse_args()
-
-min_rp_scale_Mpc_h_wgg = args.min_rp_scale_Mpc_h
-min_rp_scale_Mpc_h_wgp = args.min_rp_scale_Mpc_h
-max_rp_scale_Mpc_h_wgg = args.max_rp_scale_Mpc_h
-max_rp_scale_Mpc_h_wgp = args.max_rp_scale_Mpc_h
-
-
-# print(max_rp_scale_Mpc_h_wgg)
-
-run = 'L2800N5040'  # or 'L1000N1800'
-
-wgg_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0.h5')[['wgg_rp', 'wgg_xip']]
-wgp_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0.h5')[['wgp_rp', 'wgp_xip']]
-
-min_rp_scale_wgg = min_rp_scale_Mpc_h_wgg 
-min_rp_scale_wgp = min_rp_scale_Mpc_h_wgp 
-max_rp_scale_wgg = max_rp_scale_Mpc_h_wgg 
-max_rp_scale_wgp = max_rp_scale_Mpc_h_wgp 
-
-wgg_rp = wgg_measured["wgg_rp"].values 
-wgp_rp = wgp_measured["wgp_rp"].values 
-
-mask_wgg = (wgg_rp >= min_rp_scale_wgg) & (wgg_rp <= max_rp_scale_wgg)
-mask_wgp = (wgp_rp >= min_rp_scale_wgp) & (wgp_rp <= max_rp_scale_wgp)
-
-
-wgg_rp_cut = wgg_rp[mask_wgg]
-wgp_rp_cut = wgp_rp[mask_wgp]
-
-
-# set a cosmology
 cosmo = ccl.Cosmology(Omega_c=0.306-0.0486, Omega_b=0.0486, h=0.681, sigma8 = 0.815, n_s=0.967)
 
-rp = wgg_rp_cut #np.logspace(np.log10(0.145), np.log10(26.09), bins_rp)
+parser = argparse.ArgumentParser()
+parser.add_argument('-n_cores', type=int, default=80, help='Number of CPU cores to use for multiprocessing.')
+args = parser.parse_args()
 
-z = 0
 
 log10kmin = -5
 log10kmax = 3
@@ -122,9 +74,8 @@ k=np.logspace(log10kmin, log10kmax, 1000001)
 
 
 
-IA_model = args.IA_model  # or 'NLA'
+IA_model = 'TATT' # or 'NLA'
 
-z_i = 0.0
 
 flamingo_file_path = f'/disks/shear16/herle/power_spectra/L2p8_m9.hdf5'
 P_flamingo, k_flamingo, a_flamingo = read_flamingo_power_spectrum(flamingo_file_path)
@@ -138,6 +89,7 @@ ptc_wgg = pt.PTCalculator(with_NC=True, with_IA=False, file_path=flamingo_file_p
 ptc_wgp = pt.PTCalculator(with_NC=True, with_IA=True, file_path=flamingo_file_path,
                         log10k_min=log10kmin, log10k_max=log10kmax, nk_per_decade=20)
 
+z_i = 0.0 
 
 def get_Pgg_terms():
 
@@ -158,11 +110,6 @@ def get_Pgg_terms():
     # Galaxies x galaxies.
     pk_gg = pt.get_pt_pk2d(cosmo, ptt_g, ptc=ptc_wgg, nonlin_pk_type='flamingo', a_arr=a_flamingo)
 
-    
-
-    z_i = 0.0
-    #pk_gg_z = pk_gg.eval(k,1./(1+z_i),cosmo)
-
 
     pk_gg_z1 = pk_gg.components["term1"].eval(k, 1./(1+z_i), cosmo)
     pk_gg_z2 = pk_gg.components["term2"].eval(k, 1./(1+z_i), cosmo)
@@ -175,7 +122,7 @@ def get_Pgg_terms():
     pk_gg_z7 = pk_gg.components["term7"].eval(k, 1./(1+z_i), cosmo)
     
 
-    return rp, pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7
+    return pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7
 
 def get_Pgi_terms():
 
@@ -197,7 +144,7 @@ def get_Pgi_terms():
         a_2 = 1.0
         a_d = 1.0
 
-    z_i = 0.0
+   
     # Let's convert the a_IA values into the correctly normalized c_IA values
 
     c_1,c_d,c_2 = pt.translate_IA_norm(cosmo, z_i, a1=a_1, a1delta=a_d, a2=a_2, Om_m2_for_c2 = False)
@@ -214,8 +161,6 @@ def get_Pgi_terms():
     pk_gi = pt.get_pt_pk2d(cosmo, ptt_g, tracer2=ptt_i, ptc=ptc_wgp, nonlin_pk_type='flamingo', a_arr=a_flamingo)
     
 
-    #pk_gi_z = pk_gi.eval(k,1./(1+z_i),cosmo)
-
     # Evaluate individual terms
     pk_gi_z1 = pk_gi.components["term1"].eval(k, 1./(1+z_i), cosmo)
     pk_gi_z2 = pk_gi.components["term2"].eval(k, 1./(1+z_i), cosmo)
@@ -223,18 +168,18 @@ def get_Pgi_terms():
 
     
 
-    return rp, pk_gi_z1, pk_gi_z2, pk_gi_z3
+    return pk_gi_z1, pk_gi_z2, pk_gi_z3
 
 
 # Dictionary with the cosmological parameters, must be compatible as pyccl cosmology input
 cosmology_dict = {'Omega_c':0.306-0.0486, 'Omega_b':0.0486, 'h':0.681, 'A_s':2.099e-9, 'n_s':0.967}
 integration_options={'kmin':1e-5, 'kmax':1e3, 'rel_eps':1e-5, 'n_spline':500}
 redshift = [0.]
-interpolation_settings = {'r_min_over_h':rp[0], 'r_max_over_h':rp[-1], 'number_of_points':len(rp)}
+interpolation_settings = {'r_min_over_h':1, 'r_max_over_h':100, 'number_of_points':20}
 multipoles_options = {'mu_r_spline_number':50, 'perpendicular_scale_cut_over_h': 0.1}
-simulation_settings = {'pi_max_over_h':100}
+simulation_settings = {'pi_max_over_h':20}
 workdir = '.'
-sim_outputdir = '/disks/shear16/herle/models/non_limber/pimax100_2/'
+sim_outputdir = '/disks/shear16/herle/models/non_limber/pimax20/'
 
 import logging
 
@@ -299,60 +244,60 @@ def get_wgp_terms(pgp_i):
 
     return np.asarray(w_gp)
 
-rp, pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7 = get_Pgg_terms()
+pk_gg_z1, pk_gg_z2, pk_gg_z3, pk_gg_z4, pk_gg_z5, pk_gg_z6, pk_gg_z7 = get_Pgg_terms()
 
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z1_nlimber.npy', pk_gg_z1)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z2_nlimber.npy', pk_gg_z2)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z3_nlimber.npy', pk_gg_z3)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z4_nlimber.npy', pk_gg_z4)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z5_nlimber.npy', pk_gg_z5)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z6_nlimber.npy', pk_gg_z6)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z7_nlimber.npy', pk_gg_z7)
-
-
-# print('wgg_1')
-# wgg_1 = get_wgg_terms(pk_gg_z1)
-# np.save(sim_outputdir+'/wgg_1.npy', wgg_1)
-
-# print('wgg_2')
-# wgg_2 = get_wgg_terms(pk_gg_z2)
-# np.save(sim_outputdir+'/wgg_2.npy', wgg_2)
-
-# print('wgg_3')
-# wgg_3 = get_wgg_terms(pk_gg_z3)
-# np.save(sim_outputdir+'/wgg_3.npy', wgg_3)
-
-# print('wgg_4')
-# wgg_4 = get_wgg_terms(pk_gg_z4)
-# np.save(sim_outputdir+'/wgg_4.npy', wgg_4)
-
-# print('wgg_5')
-# wgg_5 = get_wgg_terms(pk_gg_z5)
-# np.save(sim_outputdir+'/wgg_5.npy', wgg_5)
-
-# print('wgg_6')
-# wgg_6 = get_wgg_terms(pk_gg_z6)
-# np.save(sim_outputdir+'/wgg_6.npy', wgg_6)
-
-# print('wgg_7')
-# wgg_7 = get_wgg_terms(pk_gg_z7)
-# np.save(sim_outputdir+'/wgg_7.npy', wgg_7)
-
-rp, pk_gp_z1, pk_gp_z2, pk_gp_z3 = get_Pgi_terms()
-
-np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z1_nlimber.npy', pk_gp_z1)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z2_nlimber.npy', pk_gp_z2)
-np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z3_nlimber.npy', pk_gp_z3)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z1_nlimber.npy', pk_gg_z1)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z2_nlimber.npy', pk_gg_z2)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z3_nlimber.npy', pk_gg_z3)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z4_nlimber.npy', pk_gg_z4)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z5_nlimber.npy', pk_gg_z5)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z6_nlimber.npy', pk_gg_z6)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gg_z7_nlimber.npy', pk_gg_z7)
 
 
-# print('wgp_1')
-# wgp_1 = get_wgp_terms(pk_gp_z1)
-# np.save(sim_outputdir+'/wgp_1.npy', wgp_1)
+print('wgg_1')
+wgg_1 = get_wgg_terms(pk_gg_z1)
+np.save(sim_outputdir+'/wgg_1.npy', wgg_1)
 
-# print('wgp_2')
-# wgp_2 = get_wgp_terms(pk_gp_z2)
-# np.save(sim_outputdir+'/wgp_2.npy', wgp_2)
+print('wgg_2')
+wgg_2 = get_wgg_terms(pk_gg_z2)
+np.save(sim_outputdir+'/wgg_2.npy', wgg_2)
 
-# print('wgp_3')
-# wgp_3 = get_wgp_terms(pk_gp_z3)
-# np.save(sim_outputdir+'/wgp_3.npy', wgp_3)
+print('wgg_3')
+wgg_3 = get_wgg_terms(pk_gg_z3)
+np.save(sim_outputdir+'/wgg_3.npy', wgg_3)
+
+print('wgg_4')
+wgg_4 = get_wgg_terms(pk_gg_z4)
+np.save(sim_outputdir+'/wgg_4.npy', wgg_4)
+
+print('wgg_5')
+wgg_5 = get_wgg_terms(pk_gg_z5)
+np.save(sim_outputdir+'/wgg_5.npy', wgg_5)
+
+print('wgg_6')
+wgg_6 = get_wgg_terms(pk_gg_z6)
+np.save(sim_outputdir+'/wgg_6.npy', wgg_6)
+
+print('wgg_7')
+wgg_7 = get_wgg_terms(pk_gg_z7)
+np.save(sim_outputdir+'/wgg_7.npy', wgg_7)
+
+pk_gp_z1, pk_gp_z2, pk_gp_z3 = get_Pgi_terms()
+
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z1_nlimber.npy', pk_gp_z1)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z2_nlimber.npy', pk_gp_z2)
+# np.save('/disks/shear16/herle/code/ps_comp/pk_gp_z3_nlimber.npy', pk_gp_z3)
+
+
+print('wgp_1')
+wgp_1 = get_wgp_terms(pk_gp_z1)
+np.save(sim_outputdir+'/wgp_1.npy', wgp_1)
+
+print('wgp_2')
+wgp_2 = get_wgp_terms(pk_gp_z2)
+np.save(sim_outputdir+'/wgp_2.npy', wgp_2)
+
+print('wgp_3')
+wgp_3 = get_wgp_terms(pk_gp_z3)
+np.save(sim_outputdir+'/wgp_3.npy', wgp_3)

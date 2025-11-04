@@ -13,19 +13,9 @@ import pandas as pd
 from nautilus import Sampler, Prior  # <<< moved Prior import here
 from multiprocessing import Pool
 
-from astropy.cosmology import FlatLambdaCDM
-y3fid = FlatLambdaCDM(H0=69., Om0=0.25, Ob0=0.044)
-from astropy.constants import c
-from astropy import units as u
-import scipy
-from scipy.interpolate import splev, splrep
-import scipy.optimize as opt
 
-from scipy.optimize import minimize
 import argparse
-import h5py
-import re
-from scipy.stats import norm
+
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
 
@@ -47,14 +37,20 @@ max_rp_scale_Mpc_h_wgp = args.max_rp_scale_Mpc_h
 
 # print(max_rp_scale_Mpc_h_wgg)
 
-run = 'L2800N5040'  # or 'L1000N1800'
+run = 'L2800N5040'  # or 'L1000N1800'#
+#run = 'L1000N1800'
 
-wgg_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0.h5')[['wgg_rp', 'wgg_xip']]
-wgp_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0.h5')[['wgp_rp', 'wgp_xip']]
+# cov_scaling = 4941492/ 222664
+
+wgg_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0_pimax20.h5')[['wgg_rp', 'wgg_xip']]
+wgp_measured = pd.read_hdf(f'/disks/shear16/herle/correlations1/correlations_galaxy_{run}_HYDRO_FIDUCIAL_0.0_pimax20.h5')[['wgp_rp', 'wgp_xip']]
+
+# wgg_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgg_xip_jk_galaxy_L2800N5040_HYDRO_FIDUCIAL_0.0.npy')
+# wgp_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgp_xip_jk_galaxy_L2800N5040_HYDRO_FIDUCIAL_0.0.npy')
 
 
-wgg_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgg_xip_jk_galaxy_{run}_HYDRO_FIDUCIAL_0.0.npy')
-wgp_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgp_xip_jk_galaxy_{run}_HYDRO_FIDUCIAL_0.0.npy')
+wgg_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgg_xip_jk_galaxy_{run}_HYDRO_FIDUCIAL_0.0_pimax20.npy')
+wgp_JK_measured = np.load(f'/disks/shear16/herle/correlations1/wgp_xip_jk_galaxy_{run}_HYDRO_FIDUCIAL_0.0_pimax20.npy')
 
 min_rp_scale_wgg = min_rp_scale_Mpc_h_wgg 
 min_rp_scale_wgp = min_rp_scale_Mpc_h_wgp 
@@ -91,8 +87,7 @@ cov_mat.set_index(np.concatenate([wgg_rp_cut, wgp_rp_cut]), inplace=True)
 
 # Put back into a DataFrame with the same structure
 cov_mat = pd.DataFrame(cov_mat, index=cov_mat.index, columns=cov_mat.columns)
-
-cov_mat = cov_mat 
+# cov_mat *= cov_scaling
 cov_arr = cov_mat.values  # <<< cache numeric array
 inv_cov = np.linalg.pinv(cov_arr)  # <<< cache inverse once
 
@@ -110,14 +105,15 @@ rp = wgg_rp_cut #np.logspace(np.log10(0.145), np.log10(26.09), bins_rp)
 
 IA_model = args.IA_model
 
-wgg_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_1.npy')
-wgg_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_2.npy')
-wgg_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_3.npy')
-wgg_4 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_4.npy')
-wgg_5 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_5.npy')
-wgg_6 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_6.npy')
-wgg_7 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgg_7.npy')
-rp_non_limber = np.loadtxt('/disks/shear16/herle/models/non_limber/pimax100_2/w_gg_z0.0.txt')[:, 0]
+w_folder = '/disks/shear16/herle/models/non_limber/pimax20/'
+wgg_1 = np.load(w_folder+'/wgg_1.npy')
+wgg_2 = np.load(w_folder+'/wgg_2.npy')
+wgg_3 = np.load(w_folder+'/wgg_3.npy')
+wgg_4 = np.load(w_folder+'/wgg_4.npy')
+wgg_5 = np.load(w_folder+'/wgg_5.npy')
+wgg_6 = np.load(w_folder+'/wgg_6.npy')
+wgg_7 = np.load(w_folder+'/wgg_7.npy')
+rp_non_limber = np.loadtxt(w_folder+'/w_gg_z0.0.txt')[:, 0]
 
 scaling_wgg = 1.0/(np.pi**2)
 
@@ -129,9 +125,9 @@ wgg_5 *= scaling_wgg
 wgg_6 *= scaling_wgg
 wgg_7 *= scaling_wgg
 
-wgp_1 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_1.npy')
-wgp_2 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_2.npy')
-wgp_3 = np.load('/disks/shear16/herle/models/non_limber/pimax100_2/wgp_3.npy')
+wgp_1 = np.load(w_folder+'/wgp_1.npy')
+wgp_2 = np.load(w_folder+'/wgp_2.npy')
+wgp_3 = np.load(w_folder+'/wgp_3.npy')
 
 wgp_1 *= -1.0*scaling_wgg
 wgp_2 *= -1.0*scaling_wgg
@@ -214,14 +210,14 @@ if IA_model == 'NLA':
     # prior_obj.add_parameter('a1', dist=(-50.0, 50.0))
     prior_obj.add_parameter('b1', dist=(0, 3.0))
     prior_obj.add_parameter('b2', dist=(-5.0, 5.0))
-    prior_obj.add_parameter('a1', dist=(0.0, 10.0))
+    prior_obj.add_parameter('a1', dist=(-10.0, 10.0))
 else:
     param_names = ['b1', 'b2', 'a1', 'a2', 'ad']
-    prior_obj.add_parameter('b1', dist=(0, 5.0))
+    prior_obj.add_parameter('b1', dist=(0, 3.0))
     prior_obj.add_parameter('b2', dist=(-5.0, 5.0))
-    prior_obj.add_parameter('a1', dist=(-50.0, 50.0))
-    prior_obj.add_parameter('a2', dist=(-50.0, 50.0))
-    prior_obj.add_parameter('ad', dist=(-50.0, 50.0))
+    prior_obj.add_parameter('a1', dist=(-10.0, 10.0))
+    prior_obj.add_parameter('a2', dist=(-10.0, 10.0))
+    prior_obj.add_parameter('ad', dist=(-10.0, 10.0))
     # prior_obj.add_parameter('b1', dist=(0, 3.0))
     # prior_obj.add_parameter('b2', dist=norm(0.0, 0.5))
     # prior_obj.add_parameter('a1', dist=(0.0, 10.0))
@@ -242,9 +238,9 @@ n_cores = args.n_cores
 def run():
     n_live = 5000
 
-    output_path = '/disks/shear16/herle/models/'
+    output_path = '/disks/shear16/herle/models/chi_test_nlimber4_pimax20/'
    
-    filename = output_path + f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitcalc_scaling_hac.h5"
+    filename = output_path + f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}.h5"
     
     sampler = Sampler(
         prior_obj,
@@ -261,7 +257,7 @@ def run():
     weights = np.exp(log_w)
     logz = sampler.log_z
     output_file = (output_path +
-                   f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}_splitcalc_scaling_hac.npz")
+                   f"nautilus_chain_{IA_model}_{box_size}_{min_rp_scale_Mpc_h_wgg}_{max_rp_scale_Mpc_h_wgg}.npz")
 
     np.savez(output_file,
              samples=points,
